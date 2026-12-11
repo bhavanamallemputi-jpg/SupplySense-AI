@@ -170,7 +170,7 @@ def load_data():
 @st.cache_resource
 def load_model():
 
-    model_path = PROJECT_ROOT / "models/random_forest_model.pkl"
+    model_path = PROJECT_ROOT / "models/advanced_random_forest.pkl"
 
     return joblib.load(model_path)
 
@@ -570,47 +570,75 @@ elif page == "Demand Forecasting":
         width="stretch"
     ):
 
-        prediction_input = pd.DataFrame([{
-            "store": store_id,
-            "item": item_id,
-            "year": prediction_date.year,
-            "month": prediction_date.month,
-            "day": prediction_date.day,
-            "day_of_week": prediction_date.weekday(),
-            "week_of_year": prediction_date.isocalendar().week,
-            "quarter": (prediction_date.month - 1) // 3 + 1,
-            "is_weekend": int(prediction_date.weekday() >= 5)
-        }])
-
         try:
 
-            prediction = model.predict(prediction_input)[0]
+            historical_data = data[
+                (data["store"] == store_id)
+                & (data["item"] == item_id)
+                & (data["date"] < pd.Timestamp(prediction_date))
+            ].sort_values("date")
 
-            st.success(
-                "Demand prediction generated successfully!"
-            )
+            sales_history = historical_data["sales"].astype(float)
 
-            col1, col2 = st.columns(2)
+            if len(sales_history) < 28:
 
-            col1.metric(
-                "Predicted Demand",
-                f"{prediction:.0f} units"
-            )
+                st.error(
+                    "At least 28 days of historical sales "
+                    "are required."
+                )
 
-            col2.metric(
-                "Forecast Date",
-                prediction_date.strftime("%d %B %Y")
-            )
+            else:
 
-            st.info(
-                "This is a point prediction from the original "
-                "Random Forest model. It is not a prediction "
-                "interval or an aggregated multi-day forecast."
-            )
+                prediction_input = pd.DataFrame([{
+                    "store": store_id,
+                    "item": item_id,
+                    "year": prediction_date.year,
+                    "month": prediction_date.month,
+                    "day": prediction_date.day,
+                    "day_of_week": prediction_date.weekday(),
+                    "week_of_year": prediction_date.isocalendar().week,
+                    "quarter": (prediction_date.month - 1) // 3 + 1,
+                    "is_weekend": int(prediction_date.weekday() >= 5),
+                    "lag_1": sales_history.iloc[-1],
+                    "lag_7": sales_history.iloc[-7],
+                    "lag_28": sales_history.iloc[-28],
+                    "rolling_mean_7": sales_history.tail(7).mean(),
+                    "rolling_mean_28": sales_history.tail(28).mean()
+                }])
+
+                prediction = float(
+                    model.predict(prediction_input)[0]
+                )
+
+                prediction = max(prediction, 0)
+
+                st.success(
+                    "Demand prediction generated successfully!"
+                )
+
+                col1, col2 = st.columns(2)
+
+                col1.metric(
+                    "Predicted Demand",
+                    f"{prediction:.0f} units"
+                )
+
+                col2.metric(
+                    "Forecast Date",
+                    prediction_date.strftime("%d %B %Y")
+                )
+
+                st.info(
+                    "This is a point prediction from the advanced "
+                    "Random Forest model using historical sales and "
+                    "lag-based features. It is not a prediction interval."
+                )
 
         except Exception as error:
 
-            st.error(f"Prediction failed: {error}")
+            st.error(
+                f"Prediction failed: {error}"
+            )
 
 
 # ==================================================
@@ -1032,7 +1060,7 @@ elif page == "Model Performance":
 
     # ORIGINAL MODEL METRICS
 
-    st.subheader("Original Random Forest")
+    st.subheader("Original Random Forest Baseline")
 
     col1, col2, col3 = st.columns(3)
 
@@ -1270,76 +1298,9 @@ elif page == "Model Performance":
 
     st.divider()
 
-    # ORIGINAL MODEL INFORMATION
+    # MODEL EVALUATION NOTE
 
-    st.subheader("Original Model Information")
-
-    model_info = pd.DataFrame({
-        "Parameter": [
-            "Algorithm",
-            "Number of Estimators",
-            "Maximum Tree Depth",
-            "Training Split",
-            "Testing Split"
-        ],
-        "Value": [
-            "Random Forest Regressor",
-            "100",
-            "15",
-            "80%",
-            "20%"
-        ]
-    })
-
-    st.dataframe(
-        model_info,
-        width="stretch",
-        hide_index=True
-    )
-
-    # FEATURE IMPORTANCE
-
-    st.subheader("Original Model Feature Importance")
-
-    if hasattr(model, "feature_importances_"):
-
-        feature_names = [
-            "store",
-            "item",
-            "year",
-            "month",
-            "day",
-            "day_of_week",
-            "week_of_year",
-            "quarter",
-            "is_weekend"
-        ]
-
-        importance = pd.DataFrame({
-            "Feature": feature_names,
-            "Importance": model.feature_importances_
-        }).sort_values(
-            "Importance",
-            ascending=False
-        )
-
-        importance_fig = px.bar(
-            importance,
-            x="Importance",
-            y="Feature",
-            orientation="h",
-            title="Random Forest Feature Importance"
-        )
-
-        importance_fig.update_layout(
-            template="plotly_dark",
-            yaxis={"categoryorder": "total ascending"}
-        )
-
-        st.plotly_chart(
-            importance_fig,
-            width="stretch"
-        )
+    st.subheader("Model Evaluation Notes")
 
     st.info(
         "Evaluation note: the advanced model's saved test metrics "
