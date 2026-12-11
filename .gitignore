@@ -1,0 +1,10 @@
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+mlruns/
+mlflow.db
+.env
+.DS_Store
+.streamlit/secrets.toml
+models/random_forest_model.pkl

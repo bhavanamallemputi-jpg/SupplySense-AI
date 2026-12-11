@@ -1,0 +1,25 @@
+{
+    "model": "Optimized Advanced Random Forest",
+    "mae": 6.305918277880701,
+    "rmse": 8.223213727569307,
+    "r2": 0.9320776739465473,
+    "training_records": 716500,
+    "testing_records": 182500,
+    "split_date": "2016-12-31",
+    "features": [
+        "store",
+        "item",
+        "year",
+        "month",
+        "day",
+        "day_of_week",
+        "week_of_year",
+        "quarter",
+        "is_weekend",
+        "lag_1",
+        "lag_7",
+        "lag_28",
+        "rolling_mean_7",
+        "rolling_mean_28"
+    ]
+}
