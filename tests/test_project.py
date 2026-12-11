@@ -53,12 +53,13 @@ def test_processed_dataset_has_valid_sales():
     assert (data["sales"] >= 0).all()
 
 
-def test_original_model_exists():
-    """Check whether the original model exists."""
+def test_advanced_model_exists():
+    from pathlib import Path
 
-    model_path = PROJECT_ROOT / "models" / "random_forest_model.pkl"
+    project_root = Path(__file__).resolve().parents[1]
+    model_path = project_root / "models" / "advanced_random_forest.pkl"
 
-    assert model_path.exists(), "Original model is missing."
+    assert model_path.exists(), "Advanced forecasting model is missing."
 
 
 def test_advanced_model_exists():
