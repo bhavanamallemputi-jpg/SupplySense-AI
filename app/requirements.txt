@@ -1,0 +1,14 @@
+streamlit
+pandas==2.2.3
+numpy
+scikit-learn
+matplotlib
+seaborn
+plotly
+mlflow
+joblib==1.5.3
+pyyaml
+pytest
+evidently
+pandera
+openpyxl
