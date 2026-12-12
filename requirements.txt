@@ -6,7 +6,7 @@ seaborn
 plotly
 streamlit
 mlflow
-joblib
+joblib==1.5.3
 pyyaml
 pytest
 evidently
